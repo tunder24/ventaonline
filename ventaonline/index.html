@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Catálogo Discreto</title>
+<style>
+body {
+  font-family: Arial, sans-serif;
+  margin: 0;
+  background: #0b0f14;
+  color: #fff;
+}
+header {
+  padding: 15px;
+  text-align: center;
+  font-size: 1.3em;
+  background: #111827;
+}
+section {
+  padding: 15px;
+}
+.products {
+  display: flex;
+  overflow-x: auto;
+  gap: 15px;
+  scroll-snap-type: x mandatory;
+}
+.product {
+  flex: 0 0 250px;
+  background: #1f2937;
+  border-radius: 15px;
+  padding: 10px;
+  scroll-snap-align: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.product img {
+  width: 100%;
+  border-radius: 10px;
+}
+button {
+  background: #ec4899;
+  color: white;
+  border: none;
+  padding: 8px 14px;
+  border-radius: 10px;
+  cursor: pointer;
+  margin-top: 8px;
+}
+button:hover { background: #f472b6; }
+#cartBtn {
+  position: fixed;
+  bottom: 20px; right: 20px;
+  background: #8b5cf6;
+  border: none;
+  border-radius: 50%;
+  width: 55px; height: 55px;
+  color: #fff;
+  font-size: 1.5em;
+  cursor: pointer;
+}
+#cartCount {
+  position: absolute;
+  top: -5px; right: -5px;
+  background: #ec4899;
+  border-radius: 50%;
+  padding: 3px 7px;
+  font-size: 0.8em;
+}
+#cartModal {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.8);
+  justify-content: center; align-items: center;
+}
+#cartModal.active { display: flex; }
+.cart-box {
+  background: #1f2937;
+  padding: 20px;
+  border-radius: 15px;
+  width: 90%;
+  max-width: 400px;
+}
+.cart-item {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.cart-buttons {
+  display: flex; justify-content: space-between;
+  margin-top: 15px;
+}
+footer {
+  text-align: center;
+  padding: 10px;
+  color: #9ca3af;
+}
+</style>
+</head>
+<body>
+
+<header>✨ Catálogo Discreto</header>
+
+<section>
+  <div class="products" id="productList">
+    <!-- Productos insertados por JS -->
+  </div>
+</section>
+
+<footer>Envíos discretos o retiro en local.</footer>
+
+<button id="cartBtn">🛒<span id="cartCount">0</span></button>
+
+<!-- Modal del carrito -->
+<div id="cartModal">
+  <div class="cart-box">
+    <h2>Tu carrito</h2>
+    <div id="cartItems"></div>
+    <div class="cart-buttons">
+      <button id="clearCart">Vaciar</button>
+      <button id="sendWhatsApp">Enviar Pedido</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const WHATSAPP_NUMBER = "5493764856848"; // Cambiá tu número
+
+const productos = [
+  { id: 1, nombre: "Vibrador recargable", desc: "Suave y silencioso", precio: 24999, img: "https://images.unsplash.com/photo-1604908553729-06f04ed3a2a2?w=800" },
+  { id: 2, nombre: "Lubricante premium", desc: "A base de agua 100ml", precio: 8999, img: "https://images.unsplash.com/photo-1604908553316-30c6e5f2c0fb?w=800" },
+  { id: 3, nombre: "Anillos para pareja", desc: "Set de 3 unidades", precio: 12999, img: "https://images.unsplash.com/photo-1522335789203-aabd1fc54bc9?w=800" },
+  { id: 4, nombre: "Antifaz satinado", desc: "Sensaciones más intensas", precio: 3999, img: "https://images.unsplash.com/photo-1600804340584-c7db2eacf0bf?w=800" }
+];
+
+let carrito = [];
+
+const list = document.getElementById("productList");
+const modal = document.getElementById("cartModal");
+const cartBtn = document.getElementById("cartBtn");
+const cartCount = document.getElementById("cartCount");
+const cartItems = document.getElementById("cartItems");
+
+function renderProductos() {
+  list.innerHTML = productos.map(p => `
+    <div class="product">
+      <img src="${p.img}" alt="${p.nombre}">
+      <h3>${p.nombre}</h3>
+      <p>${p.desc}</p>
+      <strong>$${p.precio.toLocaleString()}</strong>
+      <button onclick="agregar(${p.id})">Agregar</button>
+    </div>
+  `).join('');
+}
+
+function agregar(id) {
+  const prod = productos.find(p => p.id === id);
+  const item = carrito.find(i => i.id === id);
+  if (item) item.cant++;
+  else carrito.push({...prod, cant: 1});
+  actualizarCarrito();
+}
+
+function actualizarCarrito() {
+  cartCount.textContent = carrito.reduce((a, b) => a + b.cant, 0);
+}
+
+function mostrarCarrito() {
+  modal.classList.add("active");
+  if (!carrito.length) {
+    cartItems.innerHTML = "<p>Tu carrito está vacío.</p>";
+    return;
+  }
+  cartItems.innerHTML = carrito.map(i => `
+    <div class="cart-item">
+      <span>${i.cant}x ${i.nombre}</span>
+      <button onclick="quitar(${i.id})">❌</button>
+    </div>
+  `).join('');
+}
+
+function quitar(id) {
+  carrito = carrito.filter(i => i.id !== id);
+  actualizarCarrito();
+  mostrarCarrito();
+}
+
+function vaciarCarrito() {
+  carrito = [];
+  actualizarCarrito();
+  mostrarCarrito();
+}
+
+function enviarPedido() {
+  if (!carrito.length) return alert("Tu carrito está vacío");
+  const texto = "¡Hola! Quiero hacer el siguiente pedido:\n" +
+    carrito.map(i => `- ${i.cant}x ${i.nombre}`).join("\n");
+  const url = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(texto)}`;
+  window.open(url, "_blank");
+}
+
+cartBtn.onclick = () => mostrarCarrito();
+modal.onclick = e => { if (e.target === modal) modal.classList.remove("active"); };
+document.getElementById("clearCart").onclick = vaciarCarrito;
+document.getElementById("sendWhatsApp").onclick = enviarPedido;
+
+renderProductos();
+</script>
+</body>
+</html>
